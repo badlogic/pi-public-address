@@ -15,8 +15,16 @@ export const messages = publicAddressPlugin.messages({
 		newHost: "New host name",
 		remove: (host: string) => `Remove ${host}`,
 		current: "This page",
-		currentKept:
-			"This page's own host name can't be removed here: open the settings from another address to remove it.",
+		removeTitle: (host: string) => `Remove ${host}?`,
+		removeText: "Requests for it are refused from then on.",
+		removeHere:
+			"This page uses it: the page stops working as soon as it is removed. Open the Pi on localhost or another host name to go on.",
+		removeAct: "Remove",
+		editTitle: "Change host name",
+		editText: "Requests for the old name are refused from then on.",
+		editHere: "This page uses it: the page stops working once it changes. Open the Pi at the new name to go on.",
+		hostName: "Host name",
+		save: "Save",
 		notHost: "Not a host name: letters, digits, dots and dashes, and a port after a colon (example.com:8443).",
 		already: "Already in the list.",
 	},
@@ -32,8 +40,17 @@ export const messages = publicAddressPlugin.messages({
 		newHost: "Neuer Hostname",
 		remove: (host: string) => `${host} entfernen`,
 		current: "Diese Seite",
-		currentKept:
-			"Den Hostnamen dieser Seite kannst du hier nicht entfernen: Öffne die Einstellungen über eine andere Adresse.",
+		removeTitle: (host: string) => `${host} entfernen?`,
+		removeText: "Anfragen dafür werden danach abgelehnt.",
+		removeHere:
+			"Diese Seite nutzt ihn: Sie funktioniert nicht mehr, sobald er entfernt ist. Öffne den Pi über localhost oder einen anderen Hostnamen.",
+		removeAct: "Entfernen",
+		editTitle: "Hostnamen ändern",
+		editText: "Anfragen für den alten Namen werden danach abgelehnt.",
+		editHere:
+			"Diese Seite nutzt ihn: Sie funktioniert nicht mehr, sobald er sich ändert. Öffne den Pi unter dem neuen Namen.",
+		hostName: "Hostname",
+		save: "Speichern",
 		notHost:
 			"Kein Hostname: Buchstaben, Ziffern, Punkte und Bindestriche, ein Port nach einem Doppelpunkt (example.com:8443).",
 		already: "Schon in der Liste.",

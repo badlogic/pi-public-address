@@ -7,6 +7,8 @@ import { defineFacet, Translations } from "@earendil-works/p4/v1";
 import {
 	AddIcon,
 	CloseIcon,
+	ConfirmPopover,
+	ConfirmSheet,
 	ErrorLine,
 	InputRow,
 	PublicIcon,
@@ -38,9 +40,10 @@ export default defineFacet((_host, self) => {
 const SETTINGS_READ = ["hosts", "others"] as const;
 
 /**
- * What the host names do, then a row per host name with its remove button and a row adding one, for a manager, then
- * the host names other plugins allow (else that no other name is answered); nothing without Manage (the Settings face
- * shows its own rows). The page's own host name has no remove button: removing it would cut this page off.
+ * What the host names do, then a row per host name (pressed, it opens a sheet changing it; its ✕ asks before removing
+ * it) and a row adding one, for a manager, then the host names other plugins allow (else that no other name is
+ * answered); nothing without Manage (the Settings face shows its own rows). Changing or removing the page's own host
+ * name warns that this page stops working.
  */
 function PublicAddressSettings({ held, readOnly }: ThingSettingsProps<typeof PublicAddressKind, typeof SETTINGS_READ>) {
 	const { hosts, others } = held.data;
@@ -49,19 +52,18 @@ function PublicAddressSettings({ held, readOnly }: ThingSettingsProps<typeof Pub
 	const { t } = useMessages(messages);
 	const [draft, setDraft] = useState("");
 	const [problem, setProblem] = useState<string>();
+	// The host name being changed in the sheet, and what is typed there.
+	const [editing, setEditing] = useState<string>();
+	const [edited, setEdited] = useState("");
 	const here = window.location.host.toLowerCase();
-	const write = async (next: readonly string[]) => {
-		if (manage === undefined) return false;
-		const result = await action.run((ctx) => manage.setHosts([...next], ctx));
-		return result.kind === "done";
-	};
 	const add = async () => {
-		if (draft.trim() === "") return;
+		if (manage === undefined || draft.trim() === "") return;
 		const host = hostOf(draft);
 		if (host === undefined) return setProblem(t("notHost"));
 		if (hosts.includes(host)) return setProblem(t("already"));
 		setProblem(undefined);
-		if (await write([...hosts, host])) setDraft("");
+		const result = await action.run((ctx) => manage.setHosts([...hosts, host], ctx));
+		if (result.kind === "done") setDraft("");
 	};
 	return (
 		<Stack align="stretch" gap="small" data-public-address="">
@@ -76,15 +78,33 @@ function PublicAddressSettings({ held, readOnly }: ThingSettingsProps<typeof Pub
 						Icon={PublicIcon}
 						label={host}
 						value={host === here ? t("current") : undefined}
+						onChoose={
+							manage === undefined
+								? undefined
+								: () => {
+										setEditing(host);
+										setEdited(host);
+									}
+						}
 						control={
-							manage === undefined || host === here ? undefined : (
-								<IconButton
-									aria-label={t("remove", host)}
-									disabled={action.pending}
-									onClick={() => void write(hosts.filter((each) => each !== host))}
-								>
-									<CloseIcon />
-								</IconButton>
+							manage === undefined ? undefined : (
+								<ConfirmPopover
+									data={{ "data-public-address-remove": host }}
+									trigger={
+										<IconButton aria-label={t("remove", host)}>
+											<CloseIcon />
+										</IconButton>
+									}
+									title={t("removeTitle", host)}
+									text={host === here ? t("removeHere") : t("removeText")}
+									act={t("removeAct")}
+									onConfirm={async (ctx) => {
+										await manage.setHosts(
+											hosts.filter((each) => each !== host),
+											ctx,
+										);
+									}}
+								/>
 							)
 						}
 					/>
@@ -114,7 +134,37 @@ function PublicAddressSettings({ held, readOnly }: ThingSettingsProps<typeof Pub
 			</RowList>
 			<ErrorLine text={problem ?? action.error} />
 			<RowNote>{others.length === 0 ? t("onlyLocal") : t("others", others.join(", "))}</RowNote>
-			{hosts.includes(here) ? <RowNote>{t("currentKept")}</RowNote> : null}
+			{manage === undefined || editing === undefined ? null : (
+				<ConfirmSheet
+					data={{ "data-public-address-edit": editing }}
+					title={t("editTitle")}
+					text={editing === here ? t("editHere") : t("editText")}
+					act={t("save")}
+					danger={editing === here}
+					onClose={() => setEditing(undefined)}
+					onConfirm={async (ctx) => {
+						const host = hostOf(edited);
+						if (host === undefined) throw new Error(t("notHost"));
+						if (host === editing) return;
+						if (hosts.includes(host)) throw new Error(t("already"));
+						await manage.setHosts(
+							hosts.map((each) => (each === editing ? host : each)),
+							ctx,
+						);
+					}}
+				>
+					<RowList>
+						<InputRow
+							data={{ "data-public-address-edited": "" }}
+							label={t("hostName")}
+							placeholder="p4.example.com"
+							value={edited}
+							onChange={setEdited}
+							autoFocus
+						/>
+					</RowList>
+				</ConfirmSheet>
+			)}
 		</Stack>
 	);
 }
