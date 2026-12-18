@@ -28,14 +28,14 @@ export default defineFacet((_host, self) => {
 });
 
 /** What the Settings part reads. */
-const SETTINGS_READ = ["hosts"] as const;
+const SETTINGS_READ = ["hosts", "others"] as const;
 
 /**
- * The host names, each with its remove button, and a field adding one, for a manager; nothing without Manage (the
- * Settings face shows its own rows). The page's own host name can't be removed here: that would cut this page off.
+ * The host names, each with its remove button, and a field adding one, for a manager, then the host names other
+ * plugins allow (else that no other name is answered); nothing without Manage (the Settings face shows its own rows). The page's own host name can't be removed here: that would cut this page off.
  */
 function PublicAddressSettings({ held, readOnly }: ThingSettingsProps<typeof PublicAddressKind, typeof SETTINGS_READ>) {
-	const { hosts } = held.data;
+	const { hosts, others } = held.data;
 	const manage = readOnly ? undefined : held.can.manage;
 	const action = useAction(held);
 	const { t } = useMessages(messages);
@@ -96,6 +96,7 @@ function PublicAddressSettings({ held, readOnly }: ThingSettingsProps<typeof Pub
 				</Stack>
 			)}
 			<ErrorLine text={problem ?? action.error} />
+			<Text>{others.length === 0 ? t("onlyLocal") : t("others", others.join(", "))}</Text>
 		</Stack>
 	);
 }

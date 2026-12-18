@@ -19,19 +19,22 @@ export const Host = str({
 /** The host names, in the order added. */
 export const Hosts = arr(Host, { max: 32 });
 
-/** The public address: its host names and the method replacing them. */
+/**
+ * The public address: its host names, the host names other plugins allow (`others`: what the HTTP server admits beside
+ * these, sorted), and the method replacing its own.
+ */
 export const PublicAddressKind = publicAddressPlugin.thing("address", {
 	version: 1,
 	seed: { name: "Public address", input: {} },
 	input: obj({}),
-	state: { hosts: Hosts },
+	state: { hosts: Hosts, others: arr(str()) },
 	methods: {
 		/** Replaces the host names: the HTTP server admits exactly these (and localhost) from the next request on. */
 		setHosts: method(Hosts),
 	},
 	ticks: {
 		// No rung: Admin of Pi, people only. An agent that could add a host name could expose the Pi.
-		manage: { label: messages.message("tickManage"), for: "people", gives: ["hosts", "setHosts"] },
+		manage: { label: messages.message("tickManage"), for: "people", gives: ["hosts", "others", "setHosts"] },
 	},
 });
 

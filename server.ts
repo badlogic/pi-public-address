@@ -14,6 +14,11 @@ export default defineFacet((host) => {
 			const store = self.get(PublicAddressStore, {});
 			return {
 				hosts: () => store.hosts,
+				// Built only for a holder who reads it: the router's allowed hosts, ours left out.
+				others: () =>
+					self.derive([self.registry(Http), store.hosts], ([router, own]) =>
+						[...router.hosts].filter((host) => !own.includes(host)).sort(),
+					),
 				setHosts: (hosts, ctx) => store.set(hosts, ctx),
 			};
 		},
