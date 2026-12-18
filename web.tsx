@@ -1,16 +1,23 @@
-// The public address on the page: its kind's title and icon, and its Settings part (the host names, each removable,
-// and a field adding one). It has no view of its own: a press opens its Settings.
+// The public address on the page: its kind's title and icon, and its Settings part, drawn in Pi's settings rows (a
+// row per host name with its remove button, a field adding one, muted notes). It has no view of its own: a press opens
+// its Settings.
 
-import { Button, IconButton, Input, Stack, Text } from "@earendil-works/elanor-react";
+import { IconButton, Stack } from "@earendil-works/elanor-react";
 import { defineFacet, Translations } from "@earendil-works/p4/v1";
 import {
+	AddIcon,
 	CloseIcon,
 	ErrorLine,
+	InputRow,
 	PublicIcon,
+	RowHeading,
+	RowList,
+	RowNote,
 	type ThingSettingsProps,
 	thingPage,
 	useAction,
 	useMessages,
+	ValueRow,
 } from "@earendil-works/p4/v1/web";
 import { useState } from "react";
 import { hostOf, PublicAddressKind } from "./contract.ts";
@@ -31,8 +38,9 @@ export default defineFacet((_host, self) => {
 const SETTINGS_READ = ["hosts", "others"] as const;
 
 /**
- * The host names, each with its remove button, and a field adding one, for a manager, then the host names other
- * plugins allow (else that no other name is answered); nothing without Manage (the Settings face shows its own rows). The page's own host name can't be removed here: that would cut this page off.
+ * What the host names do, then a row per host name with its remove button and a row adding one, for a manager, then
+ * the host names other plugins allow (else that no other name is answered); nothing without Manage (the Settings face
+ * shows its own rows). The page's own host name has no remove button: removing it would cut this page off.
  */
 function PublicAddressSettings({ held, readOnly }: ThingSettingsProps<typeof PublicAddressKind, typeof SETTINGS_READ>) {
 	const { hosts, others } = held.data;
@@ -48,6 +56,7 @@ function PublicAddressSettings({ held, readOnly }: ThingSettingsProps<typeof Pub
 		return result.kind === "done";
 	};
 	const add = async () => {
+		if (draft.trim() === "") return;
 		const host = hostOf(draft);
 		if (host === undefined) return setProblem(t("notHost"));
 		if (hosts.includes(host)) return setProblem(t("already"));
@@ -55,48 +64,57 @@ function PublicAddressSettings({ held, readOnly }: ThingSettingsProps<typeof Pub
 		if (await write([...hosts, host])) setDraft("");
 	};
 	return (
-		<Stack gap="small" data-public-address="">
-			<Text>{t("help")}</Text>
-			{hosts.length === 0 ? <Text>{t("none")}</Text> : null}
-			{hosts.map((host) => (
-				<Stack key={host} direction="row" align="center" gap="small" data-public-address-host={host}>
-					<Text>
-						{host}
-						{host === here ? ` · ${t("current")}` : ""}
-					</Text>
-					{manage === undefined ? null : (
-						<IconButton
-							aria-label={t("remove", host)}
-							title={host === here ? t("currentKept") : undefined}
-							disabled={host === here || action.pending}
-							onClick={() => void write(hosts.filter((each) => each !== host))}
-						>
-							<CloseIcon />
-						</IconButton>
-					)}
-				</Stack>
-			))}
-			{manage === undefined ? null : (
-				<Stack direction="row" align="center" gap="small">
-					<Input
-						aria-label={t("newHost")}
+		<Stack align="stretch" gap="small" data-public-address="">
+			<RowNote>{t("help")}</RowNote>
+			<RowHeading>{t("hosts")}</RowHeading>
+			{hosts.length === 0 ? <RowNote>{t("none")}</RowNote> : null}
+			<RowList>
+				{hosts.map((host) => (
+					<ValueRow
+						key={host}
+						data={{ "data-public-address-host": host }}
+						Icon={PublicIcon}
+						label={host}
+						value={host === here ? t("current") : undefined}
+						control={
+							manage === undefined || host === here ? undefined : (
+								<IconButton
+									aria-label={t("remove", host)}
+									disabled={action.pending}
+									onClick={() => void write(hosts.filter((each) => each !== host))}
+								>
+									<CloseIcon />
+								</IconButton>
+							)
+						}
+					/>
+				))}
+				{manage === undefined ? null : (
+					<InputRow
+						data={{ "data-public-address-new": "" }}
+						label={t("add")}
 						placeholder="p4.example.com"
 						value={draft}
-						onChange={(event) => {
-							setDraft(event.currentTarget.value);
+						onChange={(value) => {
+							setDraft(value);
 							setProblem(undefined);
 						}}
-						onKeyDown={(event) => {
-							if (event.key === "Enter") void add();
-						}}
+						onSubmit={() => void add()}
+						end={
+							<IconButton
+								aria-label={t("add")}
+								disabled={draft.trim() === "" || action.pending}
+								onClick={() => void add()}
+							>
+								<AddIcon />
+							</IconButton>
+						}
 					/>
-					<Button disabled={draft.trim() === "" || action.pending} onClick={() => void add()}>
-						{t("add")}
-					</Button>
-				</Stack>
-			)}
+				)}
+			</RowList>
 			<ErrorLine text={problem ?? action.error} />
-			<Text>{others.length === 0 ? t("onlyLocal") : t("others", others.join(", "))}</Text>
+			<RowNote>{others.length === 0 ? t("onlyLocal") : t("others", others.join(", "))}</RowNote>
+			{hosts.includes(here) ? <RowNote>{t("currentKept")}</RowNote> : null}
 		</Stack>
 	);
 }

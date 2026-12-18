@@ -1,3 +1,9 @@
+## [0.2.1]
+
+### Changed
+
+- Settings drawn in Pi's settings rows; the host names other plugins allow shown under them.
+
 ## [0.2.0]
 
 ### Changed
